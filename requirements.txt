@@ -1,0 +1,26 @@
+#flask
+#faiss-cpu         # for similarity search (use faiss-gpu if you have CUDA)
+#langchain
+#sentence-transformers
+#pypdf             # for PDF parsing
+#python-docx       # for Word files
+#openpyxl          # for Excel files
+#pillow            # for images
+#pytesseract       # for OCR
+#numpy
+#scikit-learn
+flask
+flask-cors
+faiss-cpu          # use faiss-gpu if you have CUDA
+langchain
+langchain-community
+langchain-groq
+sentence-transformers
+pypdf              # for PDF parsing
+python-docx        # for Word files
+docx2txt           # optional, sometimes more reliable
+openpyxl           # for Excel files
+pillow             # for images
+pytesseract        # for OCR
+numpy
+scikit-learn

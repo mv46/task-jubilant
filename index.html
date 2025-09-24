@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AI Healthcare Assistant</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <h1>AI Healthcare Assistant</h1>
+
+      <!-- Upload Section -->
+      <section>
+        <h2>Upload Documents or Images</h2>
+        <form id="uploadForm" enctype="multipart/form-data">
+          <input
+            type="file"
+            name="file"
+            multiple
+            required
+            accept=".pdf,.docx,.txt,.md,.xlsx,.xlsm,.png,.jpg,.jpeg"
+          />
+          <button type="submit">Upload</button>
+        </form>
+        <div id="upload-status"></div>
+      </section>
+
+      <!-- Chat Section -->
+      <section>
+        <h2>Chat</h2>
+
+        <label for="model">Select Model:</label>
+        <select id="model" name="model">
+          <option value="Llama 3.3">Llama 3.3</option>
+          <option value="Mistral">Mistral</option>
+          <option value="Deepseek">DeepSeek</option>
+        </select>
+        <br /><br />
+
+        <!-- New: Mode Selection -->
+        <label for="mode">Select Mode:</label>
+        <select id="mode" name="mode">
+          <option value="qa">Q&A</option>
+          <option value="extract">Extraction</option>
+          <option value="summarize">Summarization</option>
+        </select>
+        <br /><br />
+
+        <input type="text" id="api_key" placeholder="API Key (optional)" />
+        <br /><br />
+
+        <div id="chat-box" class="chat-box"></div>
+
+        <form id="chatForm">
+          <input
+            type="text"
+            id="message"
+            name="message"
+            placeholder="Ask a question"
+            required
+          />
+          <button type="submit">Send</button>
+        </form>
+      </section>
+
+      <!-- Report Section -->
+      <section>
+        <h2>Generate Report</h2>
+        <form id="reportForm" method="post" action="/report">
+          <button type="submit">Download Report</button>
+        </form>
+      </section>
+    </div>
+
+    <script>
+      // -------------------
+      // Upload
+      // -------------------
+      document
+        .getElementById("uploadForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+          const formData = new FormData(this);
+
+          fetch("/upload", {
+            method: "POST",
+            body: formData,
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              document.getElementById("upload-status").textContent =
+                data.message || data.error;
+              document.getElementById("upload-status").style.color = data.error
+                ? "red"
+                : "green";
+            })
+            .catch((err) => {
+              document.getElementById("upload-status").textContent =
+                "❌ Upload failed: " + err.message;
+              document.getElementById("upload-status").style.color = "red";
+            });
+        });
+
+      // -------------------
+      // Chat
+      // -------------------
+      function addMessage(sender, text) {
+        const chatBox = document.getElementById("chat-box");
+        const msg = document.createElement("div");
+        msg.classList.add("message", sender.toLowerCase());
+        msg.innerHTML = `<strong>${sender}:</strong> ${text}`;
+        chatBox.appendChild(msg);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      document
+        .getElementById("chatForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+          const question = document.getElementById("message").value;
+          const model = document.getElementById("model").value;
+          const apiKey = document.getElementById("api_key").value;
+          const mode = document.getElementById("mode").value;
+
+          addMessage("You", `[${mode.toUpperCase()}] ${question}`);
+          document.getElementById("message").value = "";
+
+          fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: question,
+              model: model,
+              api_key: apiKey,
+              mode: mode,
+            }),
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              if (data.answer) {
+                addMessage("Assistant", data.answer);
+              } else if (data.summary) {
+                addMessage("Assistant", "📄 Summary: " + data.summary);
+              } else if (data.chunks) {
+                addMessage(
+                  "Assistant",
+                  "📑 Extracted Chunks:<br>" +
+                    data.chunks
+                      .map((c) => c.text || JSON.stringify(c))
+                      .join("<br><br>")
+                );
+              } else if (data.error) {
+                addMessage("Assistant", "❌ Error: " + data.error);
+              } else {
+                addMessage("Assistant", "⚠️ No response received.");
+              }
+            })
+            .catch((err) => {
+              addMessage("Assistant", "❌ Network error: " + err.message);
+            });
+        });
+    </script>
+  </body>
+</html>
